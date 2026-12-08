@@ -35,7 +35,7 @@ export function passTo(match, player, receiver, through = false) {
 
 export function shootAtGoal(match, player, charge, aimY) {
   const goal = goalMouth(player.team);
-  const spread = (1 - charge) * 26 + charge * charge * 70;
+  const spread = (1 - charge) * 22 + charge * charge * 52;
   const targetY = clamp(aimY + (match.random() - 0.5) * spread, goal.y - PITCH.goalHalf - 46, goal.y + PITCH.goalHalf + 46);
   const power = 560 + charge * 620;
   const lift = 90 + charge * charge * 330; // a charged shot genuinely rises
