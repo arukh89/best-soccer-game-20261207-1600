@@ -324,7 +324,7 @@ function drawBanner(ctx, match) {
   }
 }
 
-function drawMenu(ctx, match) {
+function drawMenu(ctx) {
   ctx.fillStyle = 'rgba(6,14,24,0.62)'; ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   ctx.textAlign = 'center';
   ctx.font = '900 92px system-ui, sans-serif';
@@ -395,7 +395,7 @@ export function renderMatch(ctx, match, time, dt) {
   drawBall(ctx, match);
   drawConfetti(ctx, match, dt);
   drawHud(ctx, match);
-  if (match.phase === 'menu') drawMenu(ctx, match);
+  if (match.phase === 'menu') drawMenu(ctx);
   else drawBanner(ctx, match);
   if (match.phase === 'fulltime') drawFullTimePanel(ctx, match);
 }

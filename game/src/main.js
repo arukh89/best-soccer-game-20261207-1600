@@ -8,7 +8,7 @@ import { attemptTackle, passTo, shootAtGoal, tryPickup, updateBall } from './phy
 import { renderMatch, toWorld } from './render.js';
 import { stageShot } from './shots.js';
 import { clamp } from './random.js';
-import { createMatch, finishMatch, nearestLantern, resetKickoff, startMatch, teamPlayers } from './world.js';
+import { clockText, createMatch, finishMatch, nearestLantern, resetKickoff, startMatch, teamPlayers } from './world.js';
 
 const canvas = document.getElementById('game');
 canvas.width = VIEW.width; canvas.height = VIEW.height;
