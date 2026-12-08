@@ -29,6 +29,7 @@ export function passTo(match, player, receiver, through = false) {
   const ty = receiver.y + receiver.vy * lead;
   const dist = distance(match.ball.x, match.ball.y, tx, ty);
   kickBall(match, player, tx, ty, clamp(dist * 2.1, 260, 640), through ? 60 : 0);
+  match.passes[player.team] = (match.passes[player.team] || 0) + 1;
   match.ball.intendedReceiver = receiver;
 }
 
@@ -131,6 +132,7 @@ export function tryPickup(match, events) {
     ball.vx = -ball.vx * 0.34 + (match.random() - 0.5) * 160;
     ball.vy = ball.vy * 0.3 + (ball.y < PITCH.height / 2 ? -260 : 260);
     ball.vz = 140; ball.lastTouch = best.team; ball.shotBy = null;
+    match.saves[best.team] = (match.saves[best.team] || 0) + 1;
     events.push({ type: 'save', keeper: best });
     return;
   }
@@ -154,6 +156,7 @@ export function attemptTackle(match, tackler, events) {
   if (success) {
     ball.owner = tackler;
     ball.lastTouch = tackler.team;
+    match.tackles[tackler.team] = (match.tackles[tackler.team] || 0) + 1;
     carrier.kickCooldown = 0.5;
     events.push({ type: 'tackle', player: tackler });
     return true;

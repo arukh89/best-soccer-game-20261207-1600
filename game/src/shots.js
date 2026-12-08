@@ -73,6 +73,7 @@ export function stageShot(match, name) {
   if (name === 'fulltime') {
     spreadTeams(match);
     match.score = [2, 1]; match.shots = [9, 7]; match.possession = [58, 42];
+    match.passes = [31, 27]; match.tackles = [12, 14]; match.saves = [5, 7];
     match.clock = 120; match.phase = 'fulltime';
     match.banner = 'FULL TIME'; match.bannerSub = 'LANTERNS take the night';
     const striker = teamPlayers(match, 0)[5];

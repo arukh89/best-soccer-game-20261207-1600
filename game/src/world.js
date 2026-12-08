@@ -23,6 +23,7 @@ export function createMatch(seed = 7) {
     ball: { x: PITCH.width / 2, y: PITCH.height / 2, z: 0, vx: 0, vy: 0, vz: 0, owner: null, lastTouch: 0, spin: 0, trail: [] },
     phase: 'menu', // menu | kickoff | play | goal | restart | fulltime
     phaseTime: 0, clock: 0, score: [0, 0], shots: [0, 0], possession: [0, 0],
+    passes: [0, 0], tackles: [0, 0], saves: [0, 0], feed: [],
     activeIndex: 5, tactic: 0, banner: '', bannerSub: '', scorerName: '',
     restart: null, charge: 0, crowdExcitement: 0.25, confetti: [], message: '',
     lastGoalTeam: -1, paused: false,
@@ -87,6 +88,7 @@ export function clockText(match) {
 
 export function startMatch(match) {
   match.score = [0, 0]; match.shots = [0, 0]; match.possession = [0, 0];
+  match.passes = [0, 0]; match.tackles = [0, 0]; match.saves = [0, 0]; match.feed = [];
   match.clock = 0; match.confetti = [];
   for (const p of match.players) p.stamina = 1;
   resetKickoff(match, 0);

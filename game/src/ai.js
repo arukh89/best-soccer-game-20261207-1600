@@ -85,7 +85,7 @@ function carrierDecision(match, carrier, dt, events) {
     return;
   }
   carrier.decideIn = (0.55 + match.random() * 0.7) * (carrier.team === 1 ? 1.3 : 1);
-  if (distToGoal < 390 && (pressure > 55 || distToGoal < 240)) {
+  if (distToGoal < 320 || (distToGoal < 390 && (pressure > 55 || distToGoal < 240))) {
     const charge = clamp(0.5 + (390 - distToGoal) / 460, 0.45, 0.95);
     const aim = PITCH.height / 2 + (match.random() < 0.5 ? -1 : 1) * (26 + match.random() * 26);
     shootAtGoal(match, carrier, charge, aim);
@@ -125,8 +125,8 @@ export function updateTeamAI(match, dt, events, humanIndex) {
         const tx = carrier ? carrier.x + carrier.vx * 0.18 : ball.x;
         const ty = carrier ? carrier.y + carrier.vy * 0.18 : ball.y;
         movePlayer(player, tx, ty, dt, 1.24);
-        if (carrier && player.kickCooldown <= 0 && distance(player.x, player.y, carrier.x, carrier.y) < 46) {
-          if (match.random() < dt * 2.4) attemptTackle(match, player, events);
+        if (carrier && player.kickCooldown <= 0 && distance(player.x, player.y, carrier.x, carrier.y) < 40) {
+          if (match.random() < dt * 1.1) attemptTackle(match, player, events);
         }
         continue;
       }

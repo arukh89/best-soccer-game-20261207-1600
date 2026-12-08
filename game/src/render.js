@@ -4,6 +4,7 @@
 import { PITCH, TEAMS, VIEW } from './config.js';
 import { clamp, makeRandom } from './random.js';
 import { clockText, teamPlayers } from './world.js';
+import { bestPassOption } from './ai.js';
 
 // Pitch rectangle on the 1280x720 canvas; stands sit above it, touchline apron below.
 export const FIELD = { x: 96, y: 158, w: 1088, h: 492 };
@@ -206,6 +207,12 @@ function drawPlayer(ctx, match, player, time) {
   ctx.beginPath(); ctx.arc(0, -69.5, 9.5, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
   ctx.restore();
   ctx.lineCap = 'butt';
+  // Stamina bar under every outfield player: sprint cost is visible, not hidden.
+  if (player.role !== 'GK') {
+    ctx.fillStyle = 'rgba(8,18,30,0.75)'; ctx.fillRect(p.x - 13, p.y + 12, 26, 4);
+    ctx.fillStyle = player.stamina > 0.35 ? '#7fe3ec' : '#e4572e';
+    ctx.fillRect(p.x - 13, p.y + 12, 26 * clamp(player.stamina, 0, 1), 4);
+  }
 }
 
 function drawBall(ctx, match) {
@@ -278,6 +285,16 @@ function drawHud(ctx, match) {
     ctx.fillStyle = match.charge > 0.85 ? '#e4572e' : '#ffd166';
     ctx.fillRect(p.x - 34, p.y - 86, 68 * match.charge, 10);
   }
+  // Match feed: the last three events, so saves, tackles and goals stay visible.
+  if (match.feed && match.feed.length) {
+    ctx.textAlign = 'left'; ctx.font = '700 14px system-ui, sans-serif';
+    match.feed.forEach((line, i) => {
+      ctx.fillStyle = 'rgba(8,18,30,0.78)';
+      ctx.fillRect(26, 92 + i * 24, 300, 21);
+      ctx.fillStyle = '#ffd166';
+      ctx.fillText(line, 34, 107 + i * 24);
+    });
+  }
 }
 
 function drawBanner(ctx, match) {
@@ -322,7 +339,7 @@ function drawFullTimePanel(ctx, match) {
   const poss = Math.round(match.possession[0] / totalPossession * 100);
   const x = VIEW.width / 2 - 300, y = 452;
   ctx.fillStyle = 'rgba(8,18,30,0.94)';
-  ctx.beginPath(); ctx.roundRect(x, y, 600, 150, 16); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(x, y, 600, 172, 16); ctx.fill();
   ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2.5; ctx.stroke();
   ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff';
   ctx.font = '800 25px system-ui, sans-serif';
@@ -331,6 +348,8 @@ function drawFullTimePanel(ctx, match) {
   ctx.fillText(`Shots ${match.shots[0]} – ${match.shots[1]}   ·   Possession ${poss}% – ${100 - poss}%`, VIEW.width / 2, y + 82);
   ctx.fillStyle = '#ffd166'; ctx.font = '700 20px system-ui, sans-serif';
   ctx.fillText('Press Enter for the rematch', VIEW.width / 2, y + 122);
+  ctx.font = '600 18px system-ui, sans-serif'; ctx.fillStyle = '#cfe3f2';
+  ctx.fillText(`Passes ${match.passes[0]} – ${match.passes[1]}   ·   Tackles ${match.tackles[0]} – ${match.tackles[1]}   ·   Saves ${match.saves[0]} – ${match.saves[1]}`, VIEW.width / 2, y + 146);
 }
 
 function drawConfetti(ctx, match, dt) {
@@ -347,6 +366,20 @@ export function renderMatch(ctx, match, time, dt) {
   ctx.clearRect(0, 0, VIEW.width, VIEW.height);
   drawStands(ctx, match, time);
   drawPitch(ctx);
+  // Pass lane: the carrier's best option, so passing reads before the ball moves.
+  if (match.phase === 'play' && match.ball.owner) {
+    const receiver = bestPassOption(match, match.ball.owner);
+    if (receiver) {
+      const a = toScreen(match.ball.x, match.ball.y);
+      const b = toScreen(receiver.x, receiver.y);
+      ctx.strokeStyle = 'rgba(255,209,102,0.85)'; ctx.lineWidth = 3;
+      ctx.setLineDash([10, 8]);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(b.x, b.y + 3, 22, 8, 0, 0, 6.29); ctx.stroke();
+    }
+  }
   const sorted = [...match.players].sort((a, b) => a.y - b.y);
   for (const player of sorted) drawPlayer(ctx, match, player, time);
   drawBall(ctx, match);

@@ -70,14 +70,19 @@ function onOut(restart) {
   audio.whistle(false);
 }
 
+function feed(match, text) {
+  match.feed.push(`${clockText(match)} ${text}`);
+  if (match.feed.length > 3) match.feed.shift();
+}
+
 function handleEvents(events) {
   for (const event of events) {
-    if (event.type === 'goal') onGoal(event.team);
+    if (event.type === 'goal') { feed(match, `GOAL ${TEAMS[event.team].name}`); onGoal(event.team); }
     else if (event.type === 'out') onOut(event.restart);
-    else if (event.type === 'post') { audio.post(); audio.crowdSwell(false); match.crowdExcitement = 0.8; }
-    else if (event.type === 'save') { audio.save(); audio.crowdSwell(false); match.crowdExcitement = 0.75; }
+    else if (event.type === 'post') { audio.post(); audio.crowdSwell(false); match.crowdExcitement = 0.8; feed(match, 'OFF THE POST'); }
+    else if (event.type === 'save') { audio.save(); audio.crowdSwell(false); match.crowdExcitement = 0.75; feed(match, `SAVE ${event.keeper.name}`); }
+    else if (event.type === 'tackle') { feed(match, `TACKLE ${event.player.name}`); audio.kick(0.3); }
     else if (event.type === 'kick') audio.kick(event.power || 0.5);
-    else if (event.type === 'tackle') audio.kick(0.3);
   }
 }
 
