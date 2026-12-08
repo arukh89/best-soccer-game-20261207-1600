@@ -6,7 +6,8 @@ import { teamPlayers } from './world.js';
 
 function place(match, team, slot, x, y, faceX = 1) {
   const player = teamPlayers(match, team)[slot];
-  player.x = x; player.y = y; player.vx = 0; player.vy = 0;
+  player.x = x; player.y = y;
+  player.vx = faceX * 130; player.vy = (slot % 2 ? 1 : -1) * 36; // running pose
   player.faceX = faceX; player.faceY = 0; player.runPhase = slot * 1.7;
   return player;
 }
@@ -23,6 +24,7 @@ function spreadTeams(match) {
 export function stageShot(match, name) {
   match.confetti = [];
   match.charge = 0;
+  match.feed = [];
   if (name === 'cover') {
     spreadTeams(match);
     match.score = [0, 0]; match.clock = 4; match.phase = 'play'; match.banner = '';
@@ -46,6 +48,7 @@ export function stageShot(match, name) {
       { x: 866, y: 315, z: 62 }, { x: 894, y: 319, z: 80 },
     ];
     match.activeIndex = 5; match.crowdExcitement = 0.85;
+    match.feed = ["55' SHOT - Koda lets it fly", "54' SAVE - Vera tips Juno wide", "52' TACKLE - Rafi wins it back"];
     return true;
   }
   if (name === 'goal') {
@@ -60,6 +63,7 @@ export function stageShot(match, name) {
     match.ball.x = PITCH.width + 4; match.ball.y = 292; match.ball.z = 74;
     match.ball.trail = [{ x: 880, y: 292, z: 30 }, { x: 940, y: 292, z: 58 }, { x: 990, y: 292, z: 70 }];
     match.activeIndex = 5; match.crowdExcitement = 1;
+    match.feed = ["72' GOAL - Koda bends it in", "71' SAVE - Milo stands tall"];
     const colours = ['#ffd166', '#7fe3ec', '#ffffff', '#e4572e'];
     for (let i = 0; i < 130; i++) {
       match.confetti.push({

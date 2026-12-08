@@ -9,19 +9,25 @@ import { bestPassOption } from './ai.js';
 // Pitch rectangle on the 1280x720 canvas; stands sit above it, touchline apron below.
 export const FIELD = { x: 96, y: 158, w: 1088, h: 492 };
 
+// Angled broadcast view: the far touchline is narrower and higher, so the pitch
+// reads with depth instead of as a flat top-down rectangle.
 export function toScreen(x, y) {
+  const t = y / PITCH.height;
+  const inset = (1 - t) * 78;
   return {
-    x: FIELD.x + x / PITCH.width * FIELD.w,
-    y: FIELD.y + y / PITCH.height * FIELD.h,
+    x: FIELD.x + inset + x / PITCH.width * (FIELD.w - inset * 2),
+    y: FIELD.y + Math.pow(Math.max(0, t), 0.94) * FIELD.h,
   };
 }
 export function toWorld(sx, sy) {
+  const t = Math.pow(Math.max(0, (sy - FIELD.y) / FIELD.h), 1 / 0.94);
+  const inset = (1 - t) * 78;
   return {
-    x: (sx - FIELD.x) / FIELD.w * PITCH.width,
-    y: (sy - FIELD.y) / FIELD.h * PITCH.height,
+    x: (sx - FIELD.x - inset) / (FIELD.w - inset * 2) * PITCH.width,
+    y: t * PITCH.height,
   };
 }
-function depthScale(y) { return 0.78 + (y / PITCH.height) * 0.42; }
+function depthScale(y) { return 0.94 + (y / PITCH.height) * 0.5; }
 
 const crowdRandom = makeRandom(20261207);
 const CROWD = [];
@@ -58,26 +64,30 @@ function drawStands(ctx, match, time) {
   // Hoardings with the two club names.
   ctx.fillStyle = '#10263f'; ctx.fillRect(0, FIELD.y - 24, VIEW.width, 24);
   ctx.font = '700 15px system-ui, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillStyle = '#ffd166'; ctx.fillText('★ LANTERN LEAGUE ★', 320, FIELD.y - 7);
+  ctx.fillStyle = '#ffd166'; ctx.fillText('LANTERN LEAGUE', 320, FIELD.y - 7);
   ctx.fillStyle = '#ffb59d'; ctx.fillText('EMBER FC · EST. TONIGHT', 960, FIELD.y - 7);
   ctx.fillStyle = '#9fd8e0'; ctx.fillText('SIX-A-SIDE UNDER LIGHTS', 640, FIELD.y - 7);
 }
 
 function drawPitch(ctx) {
   ctx.fillStyle = '#123524'; ctx.fillRect(0, FIELD.y, VIEW.width, VIEW.height - FIELD.y);
-  // Mown stripes.
+  // Mown stripes as perspective trapezoids following the angled pitch.
   const stripes = 14;
   for (let i = 0; i < stripes; i++) {
     ctx.fillStyle = i % 2 ? '#1d6b3c' : '#237a44';
-    ctx.fillRect(FIELD.x + i * FIELD.w / stripes, FIELD.y, FIELD.w / stripes + 1, FIELD.h);
+    const x0 = i * PITCH.width / stripes, x1 = (i + 1) * PITCH.width / stripes;
+    const a = toScreen(x0, 0), b = toScreen(x1, 0), c = toScreen(x1, PITCH.height), d = toScreen(x0, PITCH.height);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y);
+    ctx.closePath(); ctx.fill();
   }
   const line = (x1, y1, x2, y2) => {
     const a = toScreen(x1, y1), b = toScreen(x2, y2);
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
   };
   const rect = (x, y, w, h) => {
-    const a = toScreen(x, y), b = toScreen(x + w, y + h);
-    ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
+    const a = toScreen(x, y), b = toScreen(x + w, y), c = toScreen(x + w, y + h), d = toScreen(x, y + h);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y);
+    ctx.closePath(); ctx.stroke();
   };
   ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = 3;
   rect(0, 0, PITCH.width, PITCH.height);
@@ -255,8 +265,7 @@ function drawScoreboard(ctx, match) {
   ctx.fillStyle = '#ffb59d'; ctx.fillText('EMB', x + 240, y + 41);
   ctx.fillStyle = '#ffd166'; ctx.font = '800 27px ui-monospace, monospace';
   ctx.fillText(clockText(match), x + 345, y + 41);
-  ctx.font = '700 12px system-ui, sans-serif'; ctx.fillStyle = '#cfe3f2';
-  ctx.fillText(match.phase === 'fulltime' ? 'FULL TIME' : 'LANTERN LEAGUE', x + w / 2, y + h + 17);
+  // No sub-label under the board: it sat unreadable over the crowd.
 }
 
 function drawHud(ctx, match) {
@@ -289,10 +298,11 @@ function drawHud(ctx, match) {
   if (match.feed && match.feed.length) {
     ctx.textAlign = 'left'; ctx.font = '700 14px system-ui, sans-serif';
     match.feed.forEach((line, i) => {
-      ctx.fillStyle = 'rgba(8,18,30,0.78)';
-      ctx.fillRect(26, 92 + i * 24, 300, 21);
+      // Bottom-left, clear of the scoreboard, crowd and hoardings.
+      ctx.fillStyle = 'rgba(8,18,30,0.82)';
+      ctx.fillRect(26, VIEW.height - 118 + i * 24, 300, 21);
       ctx.fillStyle = '#ffd166';
-      ctx.fillText(line, 34, 107 + i * 24);
+      ctx.fillText(line, 34, VIEW.height - 103 + i * 24);
     });
   }
 }
@@ -300,8 +310,8 @@ function drawHud(ctx, match) {
 function drawBanner(ctx, match) {
   if (!match.banner || match.phase === 'play') return;
   const big = match.phase === 'goal' || match.phase === 'fulltime';
-  ctx.fillStyle = big ? 'rgba(8,18,30,0.55)' : 'rgba(8,18,30,0.35)';
-  ctx.fillRect(0, 268, VIEW.width, big ? 150 : 104);
+  ctx.fillStyle = big ? 'rgba(8,18,30,0.38)' : 'rgba(8,18,30,0.30)';
+  ctx.fillRect(0, 282, VIEW.width, big ? 122 : 96);
   ctx.textAlign = 'center';
   ctx.font = `900 ${big ? 84 : 56}px system-ui, sans-serif`;
   ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(8,18,30,0.9)';
